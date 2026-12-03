@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ออกแบบ Power Box</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#151515">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Hanken+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: exact, calm engineering worksheet for an off-grid builder
+   IDEA: a wiring schematic pinned above the bench — numbers live on the drawing itself
+   PICTURE: PV → MPPT → battery → inverter/DC bus → loads; a top view of the toolbox; a side profile of canal → tank → bathrooms
+   COLOUR and TYPE: white, black ink, concrete planes, safety yellow #ffe600 only on the battery; IBM Plex Sans Thai + Hanken Grotesk numerals
+   LAYOUT: title + headline result, schematic, inputs, specs, toolbox, water, BOM */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#151515,#ecebe6);--mute:light-dark(#5f5f5a,#a9a8a1);--line:light-dark(#d8d8d4,#3a3a37);--plane:light-dark(#f1f1ee,#242422);--water:light-dark(#2e6f8e,#7fb8d4);--warn:light-dark(#9a3412,#fdba74);--ok:light-dark(#166534,#86efac)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:16px}
+.band{padding:clamp(18px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:600 clamp(26px,3.6vw,40px)/1.1 "Hanken Grotesk","IBM Plex Sans Thai",sans-serif;margin:0 0 6px;text-wrap:balance}
+h2{font:600 20px/1.3 "IBM Plex Sans Thai",sans-serif;margin:0 0 12px}
+h3{font:600 16px/1.3 "IBM Plex Sans Thai",sans-serif;margin:18px 0 8px}
+.sub{color:var(--mute);margin:0}
+.num{font-family:"Hanken Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.head{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:16px}
+.head div{font-size:14px;color:var(--mute)}.head b{display:block;font:600 26px/1.15 "Hanken Grotesk",sans-serif;color:var(--ink)}
+.nav{display:flex;gap:8px;overflow-x:auto;margin-top:16px;padding-bottom:4px}
+.nav a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px}
+.fig{position:relative;min-height:300px;border:1px solid var(--line);background:var(--plane)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px}
+.card{border-top:2px solid var(--ink);padding-top:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:6px 6px 6px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:500;color:var(--mute);font-size:13px}
+td.r,th.r{text-align:right}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:40px;width:100%}
+input:focus,select:focus,button:focus-visible,.nav a:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+input.n{text-align:right;font-family:"Hanken Grotesk",sans-serif}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button.x{border:0;min-height:40px;padding:4px 10px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px 16px}
+.form label{font-size:13px;color:var(--mute);display:block}
+.form label span{display:block;margin-bottom:4px}
+.spec{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
+.spec .k{font-size:13px;color:var(--mute)}.spec .v{font:600 22px/1.2 "Hanken Grotesk",sans-serif}.spec .d{font-size:14px;color:var(--mute)}
+.warns{list-style:none;padding:0;margin:0}.warns li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.warns li.w::before{content:"ระวัง · ";color:var(--warn);font-weight:600}.warns li.o::before{content:"ผ่าน · ";color:var(--ok);font-weight:600}
+.scroll{overflow-x:auto}
+.tbl input.n{width:76px}.tbl select{width:72px}.tbl td:first-child{min-width:150px}.tbl{min-width:600px}
+.small{font-size:13px;color:var(--mute)}
+.comps input.n{width:62px}.comps td:first-child{min-width:110px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.tbl{min-width:0}.tbl input.n,.tbl select{width:100%}.tbl thead{display:none}.tbl tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.tbl td{border:0;padding:0}.tbl td:first-child{grid-column:1/-1}.tbl td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}.comps tr{grid-template-columns:repeat(4,1fr)}.comps td:first-child::before{content:none}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>ออกแบบระบบ Off-grid และ Power Box</h1>
+<p class="sub">ใส่เครื่องใช้ไฟฟ้าและแบตที่มีอยู่ แล้วระบบคำนวณ BMS อินเวอร์เตอร์ MPPT แผง ฟิวส์ สาย การจัดวางในกล่องเครื่องมือ และระบบปั๊มน้ำโซลาร์ให้ทันที</p>
+<div class="head" id="head"></div>
+<nav class="nav"><a href="#loads">เครื่องใช้ไฟฟ้า</a><a href="#specs">สเปก</a><a href="#box">กล่องเครื่องมือ</a><a href="#water">ปั๊มน้ำโซลาร์</a><a href="#bomsec">รายการอุปกรณ์</a></nav>
+</header>
+
+<section class="band" style="padding-top:0">
+<div class="fig"><svg id="sch" aria-label="ผังระบบ power box"></svg></div>
+</section>
+
+<section class="band" style="padding-top:0" id="loads">
+<div class="grid">
+<div class="card">
+<h2>1. เครื่องใช้ไฟฟ้า (ต่อ 1 power box)</h2>
+<div class="btns"><button data-preset="tent">ชุดเต็นท์กระโจม</button><button data-preset="cottage">ชุดบ้านไม้ไผ่</button></div>
+<div class="scroll"><table class="tbl"><thead><tr><th>รายการ</th><th class="r">วัตต์</th><th class="r">จำนวน</th><th class="r">ชม./วัน</th><th>ไฟ</th><th class="r">กระชาก×</th><th class="r">Wh/วัน</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="btns"><button id="add">+ เพิ่มรายการ</button><button id="reset">ล้างค่ากลับเป็นค่าเริ่มต้น</button></div>
+</div>
+<div class="card">
+<h2>2. ค่าระบบ</h2>
+<div class="form" id="form"></div>
+<p class="small">PSH ภาคใต้ช่วงฤดูฝนประมาณ 3–3.5 ฤดูแล้งประมาณ 4.5–5 ควรออกแบบด้วยค่าฤดูฝน · ค่าแผงตัวอย่างเป็นค่าทั่วไป ให้แก้ตามฉลากแผงจริง</p>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0" id="specs">
+<div class="card"><h2>3. สเปก power box</h2><div class="spec" id="spec"></div></div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="grid">
+<div class="card"><h2>4. ค่าตั้ง MPPT และ BMS</h2><table id="set"></table></div>
+<div class="card"><h2>5. ตรวจความปลอดภัย</h2><ul class="warns" id="warns"></ul></div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0" id="box">
+<div class="card">
+<h2>6. จัดวางในกล่องเครื่องมือ</h2>
+<div class="grid">
+<div>
+<div class="fig" style="min-height:280px"><svg id="boxsvg" aria-label="ผังวางอุปกรณ์ในกล่อง มองจากด้านบน"></svg></div>
+<div class="spec" id="boxspec" style="margin-top:16px"></div>
+</div>
+<div>
+<div class="form" id="boxform"></div>
+<h3>ขนาดอุปกรณ์ (มม. / กก.)</h3>
+<div class="scroll"><table class="tbl comps" style="min-width:0"><thead><tr><th>อุปกรณ์</th><th class="r">ยาว</th><th class="r">กว้าง</th><th class="r">สูง</th><th class="r">กก.</th></tr></thead><tbody id="comps"></tbody></table></div>
+<p class="small">ค่าตั้งต้นเป็นขนาดประมาณ ให้วัดของจริงแล้วแก้ ขนาดเซลล์ 56Ah ต่างกันตามรุ่น</p>
+</div>
+</div>
+<ul class="warns" id="boxwarns" style="margin-top:12px"></ul>
+</div>
+</section>
+
+<section class="band" style="padding-top:0" id="water">
+<div class="card">
+<h2>7. ระบบปั๊มน้ำโซลาร์ (ไม่ใช้แบตเตอรี่)</h2>
+<div class="fig" style="min-height:260px"><svg id="wsvg" aria-label="ภาพตัดระบบน้ำ ลำคลอง ถังบนเนิน และห้องน้ำ"></svg></div>
+<div class="grid" style="margin-top:16px">
+<div><div class="spec" id="wspec"></div><ul class="warns" id="wwarns" style="margin-top:16px"></ul>
+<div class="btns"><button id="addBooster">เพิ่มปั๊มแรงดัน DC เข้าโหลด power box</button></div></div>
+<div><div class="form" id="wform"></div></div>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0" id="bomsec">
+<div class="card">
+<h2>8. รายการอุปกรณ์ (BOM)</h2>
+<div class="scroll"><table id="bom"></table></div>
+<div class="btns"><button class="pri" id="copy">คัดลอกสรุปสเปก</button><span id="copied" class="small" style="align-self:center"></span></div>
+<p class="small">ผลคำนวณเป็นการออกแบบเบื้องต้นตามหลักวิศวกรรมทั่วไป ขนาดสายใช้ตารางสายทองแดงเดินในอากาศแบบอนุรักษ์นิยม แรงเสียดทานท่อใช้สูตร Hazen-Williams (PVC, C=150) ตรวจกับสเปกจริงของอุปกรณ์และมาตรฐานการติดตั้ง (วสท.) ก่อนใช้งานกับแขก</p>
+</div>
+</section>
+
+<script>
+{
+const PRESETS={
+tent:[["พัดลม DC/BLDC",25,1,10,"DC",1],["ไฟ LED + ไฟเส้น",5,3,5,"DC",1],["ชาร์จมือถือ (USB)",10,2,2,"DC",1]],
+cottage:[["พัดลม DC/BLDC",15,2,10,"DC",1],["ไฟ LED",5,4,5,"DC",1],["ชาร์จมือถือ (USB)",10,2,2,"DC",1],["ชาร์จโน้ตบุ๊ก USB-C PD",65,1,2,"DC",1],["เราเตอร์ 12 V",6,1,24,"DC",1]]};
+const STD_BMS=[20,30,40,60,80,100,120,150,200,250];
+const STD_INV=[300,500,600,800,1000,1500,2000,3000];
+const STD_MPPT=[10,15,20,30,40,50,60,80,100];
+const STD_FUSE=[10,15,20,25,30,40,50,60,80,100,125,150,175,200,250,300];
+const CABLE=[[1.5,15],[2.5,20],[4,27],[6,35],[10,50],[16,70],[25,95],[35,120],[50,150],[70,190],[95,230]];
+const PIPE=[["1/2","1/2 นิ้ว",0.0186],["3/4","3/4 นิ้ว",0.0235],["1","1 นิ้ว",0.0295],["1.25","1¼ นิ้ว",0.0375],["1.5","1½ นิ้ว",0.0430]];
+const PANELS=[["custom","กำหนดเอง"],["400","400 W · Vmp 37.5 · Voc 45.3 · Isc 13.6"],["450","450 W · Vmp 41.4 · Voc 49.6 · Isc 11.6"],["550","550 W · Vmp 41.9 · Voc 49.9 · Isc 13.9"],["590","590 W N-type · Vmp 44.6 · Voc 53.1 · Isc 14.0"]];
+const PSPEC={"400":[400,37.5,45.3,13.6],"450":[450,41.4,49.6,11.6],"550":[550,41.9,49.9,13.9],"590":[590,44.6,53.1,14.0]};
+const FIELDS=[["V","แรงดันระบบ (V)","sel",[12,24,48],24],["chem","ชนิดแบตเตอรี่","sel",[["lfp","LiFePO4"],["agm","ตะกั่วกรด AGM"]],"lfp"],
+["batMode","กำหนดแบต","sel",[["fixed","ล็อกจำนวนเซลล์ที่มี"],["auto","ให้แอปคำนวณ"]],"fixed"],["cellsFix","จำนวนเซลล์/ลูกที่มี","n",null,8],["cellAh","ความจุเซลล์/ลูก (Ah)","n",null,56],["days","สำรองไฟที่ต้องการ (วัน)","n",null,1],
+["invMode","อินเวอร์เตอร์","sel",[["standby","ติดตั้งไว้ เปิดเมื่อใช้"],["on","เปิดตลอด 24 ชม."],["none","ไม่ติดตั้ง"]],"standby"],["invW","ขนาดอินเวอร์เตอร์ (W)","sel",STD_INV,500],["invEff","ประสิทธิภาพอินเวอร์เตอร์ (%)","n",null,90],["idle","อินเวอร์เตอร์กินไฟขณะเปิด (W)","n",null,8],
+["simul","โหลด AC เปิดพร้อมกัน (%)","n",null,100],["psh","ชั่วโมงแดดเต็ม PSH","n",null,3.5],["derate","ประสิทธิภาพรวมแผง (%)","n",null,75],
+["panel","รุ่นแผง (ค่าตัวอย่าง)","sel",PANELS,"400"],["pW","แผง: วัตต์/แผง","n",null,400],["pVmp","แผง: Vmp (V)","n",null,37.5],["pVoc","แผง: Voc (V)","n",null,45.3],["pIsc","แผง: Isc (A)","n",null,13.6],
+["mpptV","MPPT: แรงดัน PV สูงสุด (V)","n",null,100],["lenB","สายแบต→อินเวอร์เตอร์ ยาว (ม.)","n",null,0.6],["lenP","สายแผง→MPPT ยาว (ม.)","n",null,15]];
+const BOXF=[["bL","กล่อง: ยาวภายใน (มม.)",560],["bW","กล่อง: กว้างภายใน (มม.)",290],["bH","กล่อง: สูงภายใน (มม.)",250],["bKg","น้ำหนักกล่องเปล่า (กก.)",3],["gap","ระยะเว้นระหว่างอุปกรณ์ (มม.)",15]];
+const COMP_DEF={cell:["เซลล์ (ต่อก้อน)",130,36,200,1.3],bms:["BMS",120,65,20,0.2],mppt:["MPPT",190,110,55,1.2],inv:["อินเวอร์เตอร์",250,150,70,2.5],brk:["ราง breaker + ฟิวส์",150,90,75,0.5],shunt:["Shunt วัดไฟ",100,50,30,0.2]};
+const WF=[["persons","จำนวนแขกรวมทุกหลัง (คน)","n",6],["lpp","น้ำใช้ต่อคน (ลิตร/วัน)","n",100],["tank","ถังเก็บน้ำ (ลิตร)","n",1000],["hours","ชั่วโมงปั๊มทำงานต่อวัน (แดดพอ)","n",5],
+["lift","ความสูงจากผิวน้ำคลองถึงปากถัง (ม.)","n",12],["pLen","ท่อส่งจากคลองถึงถัง ยาว (ม.)","n",60],["pPipe","ขนาดท่อส่งขึ้นถัง","sel","3/4"],["pEff","ประสิทธิภาพปั๊มโซลาร์ (%)","n",40],
+["hTank","ก้นถังสูงกว่าฝักบัวที่สูงที่สุด (ม.)","n",4],["dLen","ท่อจากถังถึงห้องน้ำ ยาว (ม.)","n",40],["dPipe","ขนาดท่อจ่ายลงห้องน้ำ","sel","1"],["qUse","อัตราใช้น้ำพร้อมกันสูงสุด (ลิตร/นาที)","n",12]];
+const RHO=0.0175;
+let loads=[],cfg={},box={},comps={},wcfg={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f=(x,d=0)=>Number(x).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d});
+const up=(arr,x)=>arr.find(v=>v>=x)??arr[arr.length-1];
+const num=v=>Number(String(v).trim().replace(",","."));
+const STR=["chem","panel","batMode","invMode","pPipe","dPipe"];
+function save(){try{localStorage.setItem("pbox2",JSON.stringify({loads,cfg,box,comps,wcfg}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("pbox2"));if(s&&s.loads){({loads,cfg,box,comps,wcfg}=s);comps=comps||{};box=box||{};wcfg=wcfg||{};return true}}catch(e){}return false}
+const mkLoads=k=>PRESETS[k].map(r=>({n:r[0],w:r[1],q:r[2],h:r[3],t:r[4],s:r[5]}));
+function inp(attr,v,label){return `<input class="n" type="text" inputmode="decimal" autocomplete="off" ${attr} value="${esc(v)}"${label?` aria-label="${esc(label)}"`:""}>`}
+function renderRows(){
+$("rows").innerHTML=loads.map((r,i)=>`<tr data-i="${i}">
+<td data-l="รายการ"><input data-k="n" value="${esc(r.n)}" aria-label="ชื่อรายการ"></td>
+<td data-l="วัตต์">${inp('data-k="w"',r.w,"วัตต์")}</td><td data-l="จำนวน">${inp('data-k="q"',r.q,"จำนวน")}</td>
+<td data-l="ชม./วัน">${inp('data-k="h"',r.h,"ชั่วโมงต่อวัน")}</td>
+<td data-l="ไฟ"><select data-k="t"><option ${r.t==="DC"?"selected":""}>DC</option><option ${r.t==="AC"?"selected":""}>AC</option></select></td>
+<td data-l="กระชาก×">${inp('data-k="s"',r.s,"ตัวคูณกระชาก")}</td>
+<td data-l="Wh/วัน" class="r num" id="wh${i}"></td><td><button class="x" data-del="${i}" aria-label="ลบรายการ">ลบ</button></td></tr>`).join("");}
+function selHTML(attr,opts,v){return `<select ${attr}>${opts.map(x=>{const[val,txt]=Array.isArray(x)?x:[x,x];return `<option value="${val}" ${String(val)===String(v)?"selected":""}>${txt}</option>`}).join("")}</select>`}
+function renderForm(){
+$("form").innerHTML=FIELDS.map(([k,l,t,o,d])=>{const v=cfg[k]??d;cfg[k]=v;
+return `<label><span>${l}</span>${t==="sel"?selHTML(`data-c="${k}"`,o,v):inp(`data-c="${k}"`,v)}</label>`}).join("");
+$("boxform").innerHTML=BOXF.map(([k,l,d])=>{const v=box[k]??d;box[k]=v;return `<label><span>${l}</span>${inp(`data-b="${k}"`,v)}</label>`}).join("");
+$("comps").innerHTML=Object.entries(COMP_DEF).map(([k,d])=>{const c=comps[k]||(comps[k]=d.slice(1));
+return `<tr><td data-l="อุปกรณ์">${d[0]}</td>${["ยาว","กว้าง","สูง","กก."].map((h,j)=>`<td data-l="${h}">${inp(`data-cp="${k}" data-j="${j}"`,c[j],d[0]+" "+h)}</td>`).join("")}</tr>`}).join("");
+$("wform").innerHTML=WF.map(([k,l,t,d])=>{const v=wcfg[k]??d;wcfg[k]=v;
+return `<label><span>${l}</span>${t==="sel"?selHTML(`data-w="${k}"`,PIPE.map(p=>[p[0],p[1]]),v):inp(`data-w="${k}"`,v)}</label>`}).join("");}
+function cableFor(I,len,V,dropPct){
+const needDrop=2*len*I*RHO/(V*dropPct/100);
+const row=CABLE.find(([a,amp])=>a>=needDrop&&amp>=I*1.25)||CABLE[CABLE.length-1];
+return{mm:row[0],amp:row[1],drop:2*len*I*RHO/row[0]/V*100};}
+const hw=(L,qLmin,d)=>{const Q=qLmin/60000;return 10.67*L*Q**1.852/(150**1.852*d**4.87)};
+const pipeD=k=>(PIPE.find(p=>p[0]===k)||PIPE[1])[2];
+function calc(){
+const c={};for(const[k]of FIELDS)c[k]=STR.includes(k)?cfg[k]:Number(cfg[k]);
+const V=c.V,ie=c.invEff/100,lfp=c.chem==="lfp";
+let eDC=0,eAC=0,pAC=0,pDC=0,surgeExtra=0,hAC=0;
+loads.forEach((r,i)=>{const wh=r.w*r.q*r.h;const el=$("wh"+i);if(el)el.textContent=f(wh);
+if(r.t==="AC"){eAC+=wh;pAC+=r.w*r.q;hAC=Math.max(hAC,r.h);surgeExtra=Math.max(surgeExtra,r.w*r.q*(r.s-1))}else{eDC+=wh;pDC+=r.w*r.q;surgeExtra=Math.max(surgeExtra,0)}});
+const invInst=c.invMode!=="none",hasACload=pAC>0;
+const pACs=pAC*c.simul/100;
+const idleWh=!invInst?0:c.invMode==="on"?c.idle*24:c.idle*hAC;
+const eDay=eDC/0.95+eAC/ie+idleWh;
+const surge=pACs+surgeExtra;
+const dod=lfp?0.9:0.5,cellV=lfp?3.2:12;
+const S=Math.round(V/cellV);
+let P;
+if(c.batMode==="fixed")P=Math.max(1,Math.floor(c.cellsFix/S));
+else P=Math.max(1,Math.ceil(eDay*Math.max(c.days,0.5)/dod/0.9/V/c.cellAh));
+const ah=P*c.cellAh,wh=ah*S*cellV,usable=wh*dod,autonomy=eDay>0?usable/eDay:0;
+const vMin=lfp?3.0*S:10.8*(V/12);
+const invNeed=hasACload?up(STD_INV,pACs*1.25):0;
+const inv=invInst?Math.max(c.invW,invNeed):0;
+const iDis=(pACs/ie+pDC)/vMin, iSurge=(surge/ie+pDC)/vMin, iInv=invInst?inv/ie/vMin:0;
+const pvW=eDay/(c.psh*c.derate/100);
+let nP=Math.max(1,Math.ceil(pvW/c.pW));
+const vAbs=lfp?3.55*S:14.4*(V/12);
+const sMin=Math.max(1,Math.ceil((vAbs+5)/c.pVmp)),sMax=Math.floor(c.mpptV/(c.pVoc*1.1));
+const ser=Math.max(1,Math.min(sMin,Math.max(sMax,1)));
+if(nP<ser)nP=ser;const str=Math.ceil(nP/ser);nP=ser*str;
+const pvTot=nP*c.pW,iChg=pvTot*0.95/V;
+const mppt=up(STD_MPPT,iChg*1.1),cRate=iChg/ah;
+const iDes=Math.max(iDis,iChg,iInv);
+const bms=up(STD_BMS,iDes*1.25);
+const cb=cableFor(iDes,c.lenB,V,2);
+const fuse=STD_FUSE.find(x=>x>=iDes*1.25)||300;
+const iPV=c.pIsc*1.25*str;
+const cp=cableFor(c.pIsc*1.25,c.lenP,c.pVmp*ser,3);
+const cells=S*P;
+const R={c,V,lfp,S,P,cells,ah,wh,usable,autonomy,eDay,idleWh,pACs,pDC,surge,iDis,iSurge,iInv,iDes,pvW,nP,ser,str,pvTot,iChg,mppt,cRate,bms,invInst,inv,invNeed,hasACload,cb,fuse,cp,iPV,vAbs,sMin,sMax};
+R.box=calcBox(R);R.water=calcWater(c);
+paint(R);save();}
+function calcBox(R){
+const g=+box.gap,cc=comps.cell.map(Number);
+const n=R.cells;let best=null;
+for(let rows=1;rows<=n;rows++){const per=Math.ceil(n/rows);const L=per*cc[1]+20,W=rows*cc[0]+(rows-1)*5;
+if(L<=box.bL&&W<=box.bW){const a=L*W;if(!best||a<best.a)best={rows,per,L,W,a}}}
+if(!best){const rows=1,per=n;best={rows,per,L:per*cc[1]+20,W:cc[0],a:0,over:true}}
+const items=[{k:"pack",name:`แบต ${R.S}S${R.P}P`,L:best.L,W:best.W,H:cc[2]+15,bat:true}];
+const add=(k,on=true)=>{if(!on)return;const d=comps[k].map(Number);items.push({k,name:COMP_DEF[k][0],L:d[0],W:d[1],H:d[2]})};
+add("bms");add("mppt");add("inv",R.invInst);add("brk");add("shunt");
+const placed=[],wall=[];let free=[{x:g,y:g,w:box.bL-2*g,h:box.bW-2*g}];
+const sorted=[items[0],...items.slice(1).sort((a,b)=>b.L*b.W-a.L*a.W)];
+for(const it of sorted){let pick=null;
+for(const fr of free)for(const[L,W]of[[it.L,it.W],[it.W,it.L]]){if(L<=fr.w&&W<=fr.h){const sc=Math.min(fr.w-L,fr.h-W);if(!pick||sc<pick.sc)pick={fr,L,W,sc}}}
+if(!pick){wall.push(it);continue}
+const{fr,L,W}=pick;placed.push({...it,x:fr.x,y:fr.y,L,W});
+free=free.filter(q=>q!==fr);
+const rw=fr.w-L-g,bh=fr.h-W-g;
+if(rw>0)free.push({x:fr.x+L+g,y:fr.y,w:rw,h:(fr.w-L)>(fr.h-W)?fr.h:W});
+if(bh>0)free.push({x:fr.x,y:fr.y+W+g,w:(fr.w-L)>(fr.h-W)?L:fr.w,h:bh});}
+const fits=wall.length===0;
+const areaUsed=items.reduce((s,i)=>s+i.L*i.W,0),fill=areaUsed/(box.bL*box.bW);
+const maxH=Math.max(...items.map(i=>i.H));
+const kg=n*cc[3]+["bms","mppt","brk","shunt"].reduce((s,k)=>s+Number(comps[k][3]),0)+(R.invInst?Number(comps.inv[3]):0)+Number(box.bKg);
+const heat=R.pvTot*0.05+(R.invInst?R.inv*0.1:0);
+return{best,placed,wall,fits:fits&&!best.over,fill,maxH,kg,heat};}
+function calcWater(c){
+const w={};for(const[k,,t]of WF)w[k]=t==="sel"?wcfg[k]:Number(wcfg[k]);
+const demand=w.persons*w.lpp,days=w.tank/demand;
+const q=demand*1.2/(w.hours*60);
+const d=pipeD(w.pPipe),hf=hw(w.pLen*1.2,q,d),v=q/60000/(Math.PI*d*d/4);
+const tdh=w.lift+hf;
+const ph=1000*9.81*(q/60000)*tdh,pin=ph/(w.pEff/100);
+const pumpW=Math.max(100,Math.ceil(pin*2/50)*50);
+const pvPump=pumpW*1.3,nPump=Math.max(1,Math.ceil(pvPump/c.pW));
+const dd=pipeD(w.dPipe),hf2=hw(w.dLen*1.2,w.qUse,dd),vd=w.qUse/60000/(Math.PI*dd*dd/4);
+const head=w.hTank-hf2,bar=head/10.2;
+const boostWh=bar<0.3?Math.ceil(demand/5/60*70):0;
+return{w,demand,days,q,hf,v,tdh,ph,pin,pumpW,pvPump,nPump,hf2,vd,head,bar,boostWh};}
+function paint(R){
+const{c,V,lfp,S,P}=R;
+$("head").innerHTML=`<div>การต่อแบต<b>${S}S${P}P</b></div><div>ความจุ<b>${f(R.wh/1000,2)} kWh</b></div><div>ใช้ไฟต่อวัน<b>${f(R.eDay)} Wh</b></div><div>สำรองไฟ<b>${f(R.autonomy,1)} วัน</b></div><div>แผง power box<b>${R.nP}×${f(c.pW)} W</b></div>`;
+const sp=[["แบตเตอรี่",`${V} V ${f(R.ah)} Ah`,`${lfp?"LiFePO4 3.2 V":"AGM 12 V"} × ${R.cells} (${S} อนุกรม × ${P} ขนาน) · ใช้ได้จริง ${f(R.usable)} Wh`],
+["สำรองไฟจริง",`${f(R.autonomy,1)} วัน`,`ตั้งเป้า ${f(c.days,1)} วัน · ไม่รวมแดดระหว่างวัน`],
+["BMS",lfp?`${S}S ${R.bms} A`:"ไม่ใช้ (AGM)",`ออกแบบที่ ${f(R.iDes,1)} A (มากสุดของ: โหลด ${f(R.iDis,1)} · ชาร์จ ${f(R.iChg,1)} · อินเวอร์เตอร์เต็มพิกัด ${f(R.iInv,1)})`],
+["อินเวอร์เตอร์",R.invInst?`${f(R.inv)} W pure sine`:"ไม่ติดตั้ง",R.invInst?`${c.invMode==="on"?"เปิดตลอด":"เปิดเมื่อใช้"} · กินไฟเอง ${f(R.idleWh)} Wh/วัน · โหลด AC ตอนนี้ ${f(R.pACs)} W`:"ทุกโหลดเป็น DC"],
+["แผงโซลาร์ (power box)",`${f(R.pvTot)} W`,`ต้องการ ${f(R.pvW)} W · ${R.nP} แผง ต่อ ${R.ser} อนุกรม × ${R.str} สตริง`],
+["MPPT",`${V} V ${R.mppt} A`,`PV in สูงสุด ≥ ${f(R.ser*c.pVoc*1.1,1)} V (Voc เย็น)`],
+["ฟิวส์หลักที่ขั้วแบต",`${R.fuse} A`,"ANL/Class T หรือ MRBF ติดใกล้ขั้วบวกที่สุด"],
+["สายแบต↔อุปกรณ์",`${R.cb.mm} mm²`,`แรงดันตก ${f(R.cb.drop,2)}% ที่ ${f(c.lenB,1)} ม.`],
+["สายแผง→MPPT",`${R.cp.mm} mm² (PV1-F)`,`แรงดันตก ${f(R.cp.drop,2)}% ที่ ${f(c.lenP,0)} ม. · DC breaker PV ≥ ${f(R.iPV,0)} A`]];
+$("spec").innerHTML=sp.map(([k,v,d])=>`<div><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+const st=lfp?[["ชาร์จเต็ม (Absorption)",3.55],["Float",3.40],["ตัดโหลดรอง (พัดลม/USB)",3.12],["ตัดโหลดทั้งหมด (LVD)",3.00],["ต่อโหลดกลับ (LVR)",3.20],["BMS ตัดชาร์จเกิน (OVP)",3.65],["BMS ตัดคายประจุต่ำ (UVP)",2.80]].map(([k,v])=>[k,v*S,`${v.toFixed(2)} V/เซลล์`])
+:[["ชาร์จเต็ม (Absorption)",14.4],["Float",13.6],["ตัดโหลดแรงดันต่ำ (LVD)",11.8],["ต่อโหลดกลับ (LVR)",12.6]].map(([k,v])=>[k,v*V/12,`${v.toFixed(1)} V/12 V`]);
+$("set").innerHTML=`<tr><th>ค่า</th><th class="r">แรงดัน</th><th class="r">ต่อเซลล์</th></tr>`+st.map(([k,v,d])=>`<tr><td>${k}</td><td class="r num">${f(v,2)} V</td><td class="r small">${d}</td></tr>`).join("");
+const W=[];const w=(ok,t)=>W.push([ok,t]);
+if(c.batMode==="fixed"){const left=c.cellsFix-R.cells;w(c.cellsFix>=S&&left===0,c.cellsFix<S?`มีเซลล์ ${c.cellsFix} ก้อน ไม่พอต่อ ${V} V (ต้อง ${S} ก้อน)`:left>0?`ใช้ ${R.cells} ก้อน เหลือ ${left} ก้อนที่ต่อไม่ครบชุด`:`ใช้เซลล์ครบ ${R.cells} ก้อน (${S}S${P}P)`)}
+w(R.autonomy>=c.days,`สำรองไฟจริง ${f(R.autonomy,1)} วัน${R.autonomy<c.days?" น้อยกว่าเป้า ให้ลดโหลดหรือเพิ่มเซลล์":""}`);
+w(R.cRate<=(lfp?0.5:0.2),`อัตราชาร์จ ${f(R.cRate,2)}C ${R.cRate<=(lfp?0.5:0.2)?"อยู่ในเกณฑ์":"สูงเกินไป ให้จำกัดกระแส MPPT"}`);
+if(lfp)w(R.iInv/R.ah<=1,`อินเวอร์เตอร์เต็มพิกัดดึง ${f(R.iInv,0)} A = ${f(R.iInv/R.ah,2)}C ${R.iInv/R.ah<=1?"เซลล์รับได้":"เกิน 1C ของแพ็ก ควรใช้อินเวอร์เตอร์เล็กลงหรือเพิ่มเซลล์"}`);
+w(R.sMax>=R.sMin,R.sMax>=R.sMin?`ต่อแผง ${R.ser} อนุกรม: Voc เย็น ${f(R.ser*c.pVoc*1.1,1)} V ไม่เกิน MPPT ${c.mpptV} V`:`แผงรุ่นนี้ต่อให้พอดีกับ MPPT ${c.mpptV} V ไม่ได้ ให้เลือก MPPT แรงดันสูงขึ้น`);
+w(R.cb.drop<=2,`แรงดันตกสายแบต ${f(R.cb.drop,2)}%`);w(R.cp.drop<=3,`แรงดันตกสาย PV ${f(R.cp.drop,2)}%`);
+if(R.hasACload&&!R.invInst)w(false,"มีโหลด AC แต่ตั้งว่าไม่ติดตั้งอินเวอร์เตอร์");
+if(R.invInst&&R.hasACload)w(R.surge<=R.inv*2,`กระแสกระชาก AC ${f(R.surge)} W ${R.surge<=R.inv*2?"อยู่ในพิกัดกระชาก (~2 เท่า)":"เกินพิกัดกระชาก"}`);
+if(R.invInst&&c.invW<R.invNeed)w(false,`อินเวอร์เตอร์ ${c.invW} W เล็กกว่าที่โหลดต้องการ แอปใช้ ${R.inv} W แทน`);
+if(R.invInst&&c.invMode==="on")w(false,`อินเวอร์เตอร์เปิดตลอดกินไฟ ${f(R.idleWh)} Wh/วัน = ${f(R.idleWh/R.eDay*100)}% ของทั้งหมด ควรเปิดเฉพาะตอนใช้`);
+w(R.fuse<=R.cb.amp,R.fuse<=R.cb.amp?`ฟิวส์ ${R.fuse} A ปกป้องสาย ${R.cb.mm} mm² (${R.cb.amp} A) ได้`:"ฟิวส์ใหญ่กว่าพิกัดสาย ให้เพิ่มขนาดสาย");
+$("warns").innerHTML=W.map(([ok,t])=>`<li class="${ok?"o":"w"}">${esc(t)}</li>`).join("");
+paintBox(R);paintWater(R);paintBom(R);drawSch(R);window._R=R;}
+function paintBox(R){
+const B=R.box;
+$("boxspec").innerHTML=[["พื้นที่ใช้",`${f(B.fill*100)}%`,B.fill>0.7?"แน่นเกิน ระบายความร้อนยาก":"เหลือพื้นที่ให้ลมผ่าน"],["อุปกรณ์สูงสุด",`${f(B.maxH)} มม.`,`กล่องสูง ${f(box.bH)} มม.`],["น้ำหนักรวม",`${f(B.kg,1)} กก.`,B.kg>20?"หนัก ควรมีหูหิ้ว 2 ข้างหรือล้อ":"ยกคนเดียวได้"],["ความร้อนสะสม",`~${f(B.heat)} W`,"MPPT ~5% + อินเวอร์เตอร์ ~10% ขณะทำงานเต็ม"]].map(([k,v,d])=>`<div><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+const W=[];const w=(ok,t)=>W.push([ok,t]);
+w(B.fits,B.fits?"วางอุปกรณ์ทั้งหมดบนพื้นกล่องได้":`พื้นกล่องไม่พอสำหรับ ${B.wall.map(i=>i.name).join(", ")} ให้ยึดไว้ที่ผนังด้านในหรือใต้ฝากล่อง หรือใช้กล่องใหญ่ขึ้น`);
+w(B.maxH+30<=box.bH,B.maxH+30<=box.bH?"ความสูงพอ เหลือช่องเดินสายด้านบน":`ความสูงไม่พอ ต้องการอย่างน้อย ${f(B.maxH+30)} มม.`);
+w(B.heat<40,`ความร้อน ~${f(B.heat)} W ${B.heat<40?"เจาะช่องระบายบน-ล่างพอ":"ควรติดพัดลม 12/24 V แบบมีเทอร์โมสตัท และเจาะช่องระบายบน-ล่าง"}`);
+w(true,"กล่องพลาสติกใช้ได้กับการทดลอง แต่ให้ยึดอุปกรณ์บนแผ่นอะลูมิเนียมหรือแผ่นไม่ลามไฟ และใช้เคเบิลแกลนด์ตรงจุดสายเข้าออก");
+$("boxwarns").innerHTML=W.map(([ok,t])=>`<li class="${ok?"o":"w"}">${esc(t)}</li>`).join("");
+const s=$("boxsvg"),Wd=s.clientWidth||600,H=s.clientHeight||280,sc=Math.min((Wd-40)/box.bL,(H-50)/box.bW),ox=(Wd-box.bL*sc)/2,oy=30;
+let g=`<rect x="${ox}" y="${oy}" width="${box.bL*sc}" height="${box.bW*sc}" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="${ox}" y="${oy-10}" font-size="12" fill="var(--mute)">ภายในกล่อง ${f(box.bL)}×${f(box.bW)} มม. (มองจากด้านบน)</text>`;
+for(const p of B.placed){const x=ox+p.x*sc,y=oy+p.y*sc,w2=p.L*sc,h2=p.W*sc,over=p.y+p.W>box.bW;
+g+=`<rect x="${x}" y="${y}" width="${w2}" height="${Math.min(h2,box.bW*sc-(y-oy))}" fill="${p.bat?"#ffe600":"var(--plane)"}" stroke="${over?"var(--warn)":"var(--ink)"}" stroke-dasharray="${over?"4 3":""}"/>`;
+if(p.bat)for(let i=1;i<B.best.per;i++)g+=`<line x1="${x+10*sc+i*Number(comps.cell[1])*sc}" y1="${y}" x2="${x+10*sc+i*Number(comps.cell[1])*sc}" y2="${y+h2}" stroke="#151515" stroke-opacity=".35"/>`;
+if(w2>40&&h2>18)g+=`<text x="${x+w2/2}" y="${y+h2/2+4}" text-anchor="middle" font-size="${w2>90?12:10}" fill="${p.bat?"#151515":"var(--ink)"}">${esc(p.name)}</text>`;}
+if(B.wall.length)g+=`<text x="${ox}" y="${oy+box.bW*sc+18}" font-size="12" fill="var(--warn)">ติดผนัง/ฝา: ${esc(B.wall.map(i=>i.name).join(", "))}</text>`;
+s.innerHTML=g;}
+function paintWater(R){
+const X=R.water,w=X.w;
+$("wspec").innerHTML=[["น้ำใช้ต่อวัน",`${f(X.demand)} ลิตร`,`ถัง ${f(w.tank)} ลิตร สำรองได้ ${f(X.days,1)} วัน`],
+["อัตราปั๊มที่ต้องการ",`${f(X.q,1)} ลิตร/นาที`,`ปั๊ม ${f(w.hours,1)} ชม. เผื่อ 20% (${f(X.q*60)} ลิตร/ชม.)`],
+["แรงดันรวม (TDH)",`${f(X.tdh,1)} ม.`,`ยก ${f(w.lift,1)} ม. + แรงเสียดทานท่อ ${f(X.hf,2)} ม.`],
+["ปั๊มโซลาร์ DC แนะนำ",`≥ ${f(X.pumpW)} W`,`ต้องการจริง ${f(X.pin)} W · เลือกจากกราฟปั๊มให้ได้ ≥ ${f(X.q,1)} ลิตร/นาที ที่ ${f(X.tdh*1.2,0)} ม.`],
+["แผงสำหรับปั๊ม",`${X.nPump}×${f(R.c.pW)} W`,`ต้องการ ≥ ${f(X.pvPump)} W (1.3 เท่าของปั๊ม) ต่อผ่านกล่องควบคุมปั๊ม MPPT`],
+["แรงดันน้ำที่ห้องน้ำ",`${f(X.bar,2)} บาร์`,`ถังสูง ${f(w.hTank,1)} ม. − แรงเสียดทาน ${f(X.hf2,2)} ม. ที่ ${f(w.qUse)} ลิตร/นาที`]].map(([k,v,d])=>`<div><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+const W=[];const wf=(ok,t)=>W.push([ok,t]);
+wf(X.days>=1,`ถังเก็บน้ำได้ ${f(X.days,1)} วัน ${X.days>=1.5?"พอสำหรับวันที่ฝนตกครึ้ม":"ควรเพิ่มถังหรือลดการใช้น้ำ วันที่แดดน้อยปั๊มจะเติมไม่ทัน"}`);
+wf(X.v<=2,`ความเร็วน้ำในท่อส่ง ${f(X.v,2)} ม./วินาที ${X.v<=2?"ไม่เกิน 2 ม./วินาที":"สูงเกิน ให้ขยายท่อ"}`);
+wf(X.bar>=0.5,X.bar>=0.7?"แรงดันจากถังสูงพอใช้แบบแรงโน้มถ่วง ไม่ต้องใช้ปั๊มอัตโนมัติ ประหยัดไฟแบต":X.bar>=0.3?"ใช้แรงโน้มถ่วงได้ถ้าเลือกฝักบัวแรงดันต่ำ หรือยกขาตั้งถังสูงขึ้นอีก 2–3 ม.":`แรงดันต่ำเกินไป ต้องมีปั๊มแรงดัน แนะนำปั๊มไดอะแฟรม DC 24 V ~70 W แทนปั๊มอัตโนมัติ AC (ใช้ไฟ ~${f(X.boostWh)} Wh/วัน ไม่ต้องเปิดอินเวอร์เตอร์ทั้งคืน)`);
+wf(true,"ใช้ปั๊มจุ่มแบบ DC brushless ในคลอง ไม่ต้องล่อน้ำ ติดตะแกรงกันเศษและทุ่นลอยให้หัวดูดอยู่ใต้ผิวน้ำ ห่างจากก้นคลอง");
+wf(true,"ต่อลูกลอยไฟฟ้าที่ถังเข้ากล่องควบคุมปั๊ม ให้ปั๊มหยุดเมื่อถังเต็ม และติดถังตกตะกอน/ไส้กรองก่อนจ่ายเข้าห้องน้ำ");
+$("wwarns").innerHTML=W.map(([ok,t])=>`<li class="${ok?"o":"w"}">${esc(t)}</li>`).join("");
+$("addBooster").style.display=X.bar<0.5?"":"none";
+const s=$("wsvg"),Wd=s.clientWidth||700,H=s.clientHeight||260,nar=Wd<520;
+const xC=Wd*0.12,yC=H-40,xT=Wd*0.55,yT=78,xB=Wd*0.86,yB=H*0.55;
+let g=`<path d="M0 ${yC} H${xC+40}" stroke="var(--water)" stroke-width="10" stroke-opacity=".5"/>`;
+g+=`<path d="M0 ${H} L0 ${yC+6} L${xC+60} ${yC+6} L${xT-40} ${yT+70} L${xT+60} ${yT+70} L${xB+50} ${yB+40} L${Wd} ${yB+40} L${Wd} ${H}Z" fill="var(--line)" opacity=".6"/>`;
+g+=`<rect x="${xC+8}" y="${yC-16}" width="18" height="18" fill="var(--ink)"/><path d="M${xC+17} ${yC-16} L${xT-10} ${yT+20}" stroke="var(--ink)" stroke-width="2" fill="none"/>`;
+g+=`<rect x="${xT-26}" y="${yT}" width="52" height="56" rx="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><rect x="${xT-24}" y="${yT+18}" width="48" height="36" fill="var(--water)" opacity=".35"/>`;
+g+=`<path d="M${xT+26} ${yT+50} L${xB-14} ${yB}" stroke="var(--water)" stroke-width="2" fill="none" stroke-dasharray="6 4"/><rect x="${xB-22}" y="${yB}" width="44" height="40" fill="var(--bg)" stroke="var(--ink)"/>`;
+g+=`<rect x="${xT-50}" y="${yT-40}" width="44" height="26" fill="#ffe600" stroke="#151515" transform="rotate(-12 ${xT-28} ${yT-27})"/>`;
+g+=`<text x="${xC+17}" y="${yC+28}" text-anchor="middle" font-size="12" fill="var(--mute)">ปั๊มจุ่ม ≥${f(X.pumpW)} W</text>`;
+g+=`<text x="${xT+34}" y="${yT+16}" font-size="12" fill="var(--ink)">ถัง ${f(w.tank)} ล.</text>`;
+g+=`<text x="${xT-30}" y="${yT-46}" text-anchor="middle" font-size="12" fill="var(--mute)">แผง ${X.nPump}×${f(R.c.pW)} W</text>`;
+g+=`<text x="${(xC+xT)/2-(nar?10:30)}" y="${(yC+yT)/2+30}" font-size="12" fill="var(--ink)">TDH ${f(X.tdh,1)} ม.</text>`;
+g+=`<text x="${xB}" y="${yB+58}" text-anchor="middle" font-size="12" fill="var(--ink)">ห้องน้ำ ${f(X.bar,2)} บาร์</text>`;
+s.innerHTML=g;}
+function paintBom(R){
+const c=R.c,X=R.water;
+const bom=[["— Power box —","",""],[R.lfp?"เซลล์ LiFePO4 3.2 V":"แบต AGM 12 V",`${f(c.cellAh)} Ah`,R.cells],R.lfp?["BMS พร้อมบาลานซ์ (active ~1 A)",`${R.S}S ${R.bms} A`,1]:null,
+["MPPT charge controller",`${R.V} V ${R.mppt} A, PV ≥ ${f(R.ser*c.pVoc*1.1,0)} V`,1],R.invInst?["อินเวอร์เตอร์ pure sine",`${R.V} V ${f(R.inv)} W + สวิตช์เปิดปิด`,1]:null,
+["แผงโซลาร์",`${f(c.pW)} W`,R.nP],["ฟิวส์หลัก + กระบอก",`${R.fuse} A ANL/Class T/MRBF`,1],["DC breaker ฝั่ง PV",`≥ ${f(R.iPV,0)} A, ≥ ${f(R.ser*c.pVoc*1.1,0)} V DC`,1],
+["DC breaker/ฟิวส์โหลด DC","แยกวงจร ไฟ / พัดลม+USB",2],["รีเลย์ตัดโหลดแรงดันต่ำ 2 ระดับ","ตามค่าตั้งในข้อ 4",1],R.invInst?["เบรกเกอร์กันดูด (RCBO) ฝั่ง AC","2P 10 A 30 mA",1]:null,
+["Shunt วัดพลังงาน + จอ","บันทึก Wh เข้า-ออก",1],["สายแบต",`${R.cb.mm} mm² ทองแดงฝอย + หางปลาย้ำ`,`${f(c.lenB*2,1)} ม.`],["สาย PV1-F",`${R.cp.mm} mm² + MC4`,`${f(c.lenP*2,0)} ม.`],
+["กล่องเครื่องมือ + แผ่นยึดไม่ลามไฟ",`${f(box.bL)}×${f(box.bW)}×${f(box.bH)} มม.`,1],["เคเบิลแกลนด์ + พัดลมระบาย + บัสบาร์ + ตัวยึดเซลล์","",1],
+["— ระบบน้ำ —","",""],["ปั๊มจุ่ม DC brushless + กล่องควบคุม MPPT",`≥ ${f(X.pumpW)} W, ≥ ${f(X.q,1)} ล./นาที ที่ ${f(X.tdh*1.2,0)} ม.`,1],["แผงโซลาร์สำหรับปั๊ม",`${f(c.pW)} W`,X.nPump],
+["ลูกลอยไฟฟ้า (ตัดปั๊มเมื่อถังเต็ม)","",1],["ตะแกรงหัวดูด + ทุ่นลอย","",1],["ท่อ PVC ส่งขึ้นถัง",(PIPE.find(p=>p[0]===X.w.pPipe)||PIPE[1])[1],`${f(X.w.pLen)} ม.`],
+["ถังเก็บน้ำ + ขาตั้ง",`${f(X.w.tank)} ลิตร`,1],["ถังตกตะกอน/ไส้กรองตะกอน","ก่อนจ่ายเข้าห้องน้ำ",1],["ท่อ PVC จ่ายลงห้องน้ำ",(PIPE.find(p=>p[0]===X.w.dPipe)||PIPE[2])[1],`${f(X.w.dLen)} ม.`],
+X.bar<0.5?["ปั๊มแรงดันไดอะแฟรม DC 24 V","~5 ล./นาที ~70 W (ต่อจาก power box)",1]:null].filter(Boolean);
+$("bom").innerHTML=`<tr><th>อุปกรณ์</th><th>สเปก</th><th class="r">จำนวน</th></tr>`+bom.map(r=>r[0].startsWith("—")?`<tr><td colspan="3"><b>${r[0].replace(/—/g,"").trim()}</b></td></tr>`:`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td class="r num">${r[2]}</td></tr>`).join("");
+window._bom=bom;}
+const sch=$("sch");
+function drawSch(R){
+const Wd=sch.clientWidth||800,H=sch.clientHeight||300,narrow=Wd<560;
+const bx=[["แผงโซลาร์",`${f(R.pvTot)} W`,`${R.ser}S×${R.str}P`],["MPPT",`${R.mppt} A`,`${R.V} V`],["แบตเตอรี่",`${R.S}S${R.P}P`,`${f(R.wh/1000,2)} kWh`],[R.invInst?"DC bus + อินเวอร์เตอร์":"DC bus",R.invInst?`${f(R.inv)} W`:`${f(R.pDC)} W`,R.invInst?"pure sine (สำรอง)":"12/24 V"],["โหลด",`${f(R.eDay)} Wh`,"ต่อวัน"]];
+if(narrow){sch.parentElement.style.minHeight="470px";const bw=Math.min(280,Wd-100),x=(Wd-bw)/2,bh=62,gap=24;let s="";
+bx.forEach((b,i)=>{const y=24+i*(bh+gap),bat=i===2;s+=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="${bat?"#ffe600":"var(--bg)"}" stroke="var(--ink)" stroke-width="1.5"/>`;
+s+=`<text x="${x+12}" y="${y+24}" font-size="13" fill="${bat?"#151515":"var(--mute)"}">${b[0]}</text><text x="${x+12}" y="${y+46}" font-size="12" fill="${bat?"#151515":"var(--mute)"}">${esc(b[2])}</text>`;
+s+=`<text x="${x+bw-12}" y="${y+40}" text-anchor="end" font-size="20" font-weight="600" font-family="Hanken Grotesk, sans-serif" fill="${bat?"#151515":"var(--ink)"}">${esc(b[1])}</text>`;
+if(i<bx.length-1)s+=`<line x1="${Wd/2}" y1="${y+bh}" x2="${Wd/2}" y2="${y+bh+gap}" stroke="var(--ink)" stroke-width="2"/>`;});
+sch.innerHTML=s;return;}
+sch.parentElement.style.minHeight="";
+const n=bx.length,gap=22,bw=(Wd-40-gap*(n-1))/n,bh=110,y=H/2-bh/2;let s="";
+bx.forEach((b,i)=>{const x=20+i*(bw+gap),bat=i===2;
+s+=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="${bat?"#ffe600":"var(--bg)"}" stroke="var(--ink)" stroke-width="1.5"/>`;
+s+=`<text x="${x+bw/2}" y="${y+26}" text-anchor="middle" font-size="13" fill="${bat?"#151515":"var(--mute)"}">${b[0]}</text>`;
+s+=`<text x="${x+bw/2}" y="${y+bh/2+8}" text-anchor="middle" font-size="22" font-weight="600" font-family="Hanken Grotesk, sans-serif" fill="${bat?"#151515":"var(--ink)"}">${esc(b[1])}</text>`;
+s+=`<text x="${x+bw/2}" y="${y+bh-16}" text-anchor="middle" font-size="12" fill="${bat?"#151515":"var(--mute)"}">${esc(b[2])}</text>`;
+if(i<n-1){const x2=x+bw;s+=`<line x1="${x2}" y1="${H/2}" x2="${x2+gap}" y2="${H/2}" stroke="var(--ink)" stroke-width="2"/>`;if(i===1)s+=`<rect x="${x2+gap/2-5}" y="${H/2-9}" width="10" height="18" fill="var(--bg)" stroke="var(--ink)"/>`;}});
+const bxX=20+2*(bw+gap);
+if(R.lfp)s+=`<text x="${bxX+bw/2}" y="${y+bh+24}" text-anchor="middle" font-size="13" fill="var(--ink)">BMS ${R.bms} A · ฟิวส์ ${R.fuse} A</text>`;
+s+=`<text x="${bxX+bw/2}" y="${y-14}" text-anchor="middle" font-size="13" fill="var(--mute)">สาย ${R.cb.mm} mm²</text>`;
+s+=`<text x="${20+bw/2}" y="${y+bh+24}" text-anchor="middle" font-size="13" fill="var(--mute)">สาย PV ${R.cp.mm} mm²</text>`;
+sch.innerHTML=s;}
+const ro=new ResizeObserver(()=>{if(window._R){drawSch(window._R);paintBox(window._R);paintWater(window._R)}});[sch,$("boxsvg"),$("wsvg")].forEach(e=>ro.observe(e));
+$("rows").addEventListener("input",e=>{const tr=e.target.closest("tr");const k=e.target.dataset.k;if(!tr||!k)return;const r=loads[+tr.dataset.i];
+if(k==="n"||k==="t")r[k]=e.target.value;else{const n=num(e.target.value);if(!isFinite(n)||e.target.value.trim()==="")return;r[k]=Math.max(0,n)}calc()});
+$("rows").addEventListener("change",e=>{if(e.target.dataset.k==="t")calc()});
+$("rows").addEventListener("click",e=>{const d=e.target.dataset.del;if(d!==undefined){loads.splice(+d,1);renderRows();calc()}});
+$("add").addEventListener("click",()=>{loads.push({n:"อุปกรณ์ใหม่",w:10,q:1,h:1,t:"DC",s:1});renderRows();calc()});
+$("reset").addEventListener("click",()=>{try{localStorage.removeItem("pbox2")}catch(e){}cfg={};box={};comps={};wcfg={};loads=mkLoads("tent");renderForm();renderRows();calc()});
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{loads=mkLoads(b.dataset.preset);renderRows();calc()}));
+function onForm(e,commit){const k=e.target.dataset.c;if(!k)return;const v=e.target.value;
+if(k==="panel"){cfg.panel=v;if(PSPEC[v]){[cfg.pW,cfg.pVmp,cfg.pVoc,cfg.pIsc]=PSPEC[v];renderForm()}calc();return}
+if(STR.includes(k)){cfg[k]=v;calc();return}
+if(k==="V"||k==="invW"){cfg[k]=Number(v);calc();return}
+const n=num(v);if(v.trim()===""||!isFinite(n)||n<=0){if(commit)e.target.value=cfg[k];return}
+cfg[k]=n;if(["pW","pVmp","pVoc","pIsc"].includes(k)&&cfg.panel!=="custom"){cfg.panel="custom";const sel=document.querySelector('[data-c="panel"]');if(sel)sel.value="custom"}calc()}
+$("form").addEventListener("input",e=>onForm(e,false));$("form").addEventListener("change",e=>onForm(e,true));
+function onGeneric(e,commit,store,attr){const k=e.target.dataset[attr];if(!k)return;const v=e.target.value;
+if(e.target.tagName==="SELECT"){store[k]=v;calc();return}
+const n=num(v);if(v.trim()===""||!isFinite(n)||n<0){if(commit)e.target.value=store[k];return}store[k]=n;calc()}
+$("boxform").addEventListener("input",e=>onGeneric(e,false,box,"b"));$("boxform").addEventListener("change",e=>onGeneric(e,true,box,"b"));
+$("wform").addEventListener("input",e=>onGeneric(e,false,wcfg,"w"));$("wform").addEventListener("change",e=>onGeneric(e,true,wcfg,"w"));
+$("comps").addEventListener("input",e=>{const k=e.target.dataset.cp;if(!k)return;const n=num(e.target.value);if(!isFinite(n)||n<=0||e.target.value.trim()==="")return;comps[k][+e.target.dataset.j]=n;calc()});
+$("addBooster").addEventListener("click",()=>{const X=window._R.water;loads.push({n:"ปั๊มแรงดัน DC",w:70,q:1,h:Math.round(X.demand/5/60*10)/10,t:"DC",s:2});renderRows();calc();location.hash="loads"});
+$("copy").addEventListener("click",async()=>{const R=window._R,X=R.water;const t=[`Power box ${R.V} V ${R.lfp?"LiFePO4":"AGM"} ${R.S}S${R.P}P = ${f(R.ah)} Ah (${f(R.wh)} Wh)`,`ใช้ไฟ ${f(R.eDay)} Wh/วัน · สำรอง ${f(R.autonomy,1)} วัน`,R.lfp?`BMS ${R.S}S ${R.bms} A`:"",R.invInst?`อินเวอร์เตอร์ ${f(R.inv)} W pure sine`:"",`MPPT ${R.mppt} A · แผง ${R.nP}×${f(R.c.pW)} W (${R.ser}S${R.str}P)`,`ฟิวส์หลัก ${R.fuse} A · สายแบต ${R.cb.mm} mm² · สาย PV ${R.cp.mm} mm²`,`น้ำ ${f(X.demand)} ล./วัน · ปั๊ม ≥${f(X.pumpW)} W ${f(X.q,1)} ล./นาที TDH ${f(X.tdh,1)} ม. · แรงดันห้องน้ำ ${f(X.bar,2)} บาร์`,"","BOM:",...window._bom.filter(b=>!b[0].startsWith("—")).map(b=>`- ${b[0]} ${b[1]} × ${b[2]}`)].filter(x=>x!=="").join("\n");
+try{await navigator.clipboard.writeText(t);$("copied").textContent="คัดลอกแล้ว"}catch(e){$("copied").textContent="คัดลอกไม่ได้ในเบราว์เซอร์นี้"}});
+if(!load())loads=mkLoads("tent");
+renderForm();renderRows();calc();
+}
+</script>
+<script>if("serviceWorker"in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+</body>
+</html>
